@@ -1,3 +1,5 @@
+
+
 import express from "express";
 import db from "@repo/db/client";
 const app = express();
@@ -52,4 +54,24 @@ app.post("/hdfcWebhook", async (req, res) => {
 
 })
 
-app.listen(3003);
+const PORT = Number(process.env.PORT) || 3003;
+
+function tryListen(port: number, attemptsLeft = 5) {
+    const server = app
+        .listen(port)
+        .on('listening', () => {
+            console.log(`bank-webhook listening on port ${port}`);
+        })
+        .on('error', (err: any) => {
+            if (err && err.code === 'EADDRINUSE' && attemptsLeft > 0) {
+                console.warn(`Port ${port} in use, trying ${port + 1}...`);
+                setTimeout(() => tryListen(port + 1, attemptsLeft - 1), 200);
+            } else {
+                console.error('Failed to start bank-webhook:', err);
+                process.exit(1);
+            }
+        });
+    return server;
+}
+
+tryListen(PORT);
